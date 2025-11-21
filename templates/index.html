@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Vehicle Info Retrieval - NPF Case Study</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+      body {
+        background: #fff;
+      }
+      .brand {
+        background: linear-gradient(90deg, #1db954, #ffffff);
+        padding: 18px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+      }
+      .search-box {
+        max-width: 800px;
+        margin: 0 auto;
+      }
+      .modal-body pre {
+        white-space: pre-wrap;
+      }
+      .authors {
+        font-size: 0.9rem;
+        color: #555;
+        font-style: italic;
+        margin-top: 5px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container py-4">
+      <div class="brand text-center">
+        <h2 class="m-0">Vehicle Information Retrieval System</h2>
+        <p class="mb-0">Case Study: Nigeria Police Force</p>
+        <p class="authors">By Abeeb Sanusi (23/PT/CTN/0047) and Abdulmalik Hammed (23/PT/CTN/0264)</p>
+      </div>
+
+      <div class="search-box">
+        <label for="q" class="form-label">Search by Plate Number</label>
+        <input id="q" class="form-control" placeholder="Enter plate (e.g. LAG-ABC-123)" autocomplete="off">
+        <div id="results" class="list-group mt-2"></div>
+      </div>
+
+      <div class="text-center mt-4">
+        <a href="/admin/login" class="btn btn-outline-success">Admin Login</a>
+      </div>
+    </div>
+
+    <!-- Result Modal -->
+    <div class="modal fade" id="resModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <div class="modal-header bg-success text-white">
+            <h5 class="modal-title">Search Results</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body" id="modalBody"></div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+      const q = document.getElementById("q");
+      const results = document.getElementById("results");
+      const modal = new bootstrap.Modal(document.getElementById("resModal"));
+      const modalBody = document.getElementById("modalBody");
+
+      let timer = null;
+      q.addEventListener("input", (e) => {
+        const v = e.target.value.trim();
+        if (timer) clearTimeout(timer);
+        if (v.length === 0) {
+          results.innerHTML = "";
+          return;
+        }
+        timer = setTimeout(() => search(v), 250);
+      });
+
+      function search(term) {
+        fetch("/search?q=" + encodeURIComponent(term))
+          .then((r) => r.json())
+          .then((data) => {
+            results.innerHTML = "";
+            if (data.length === 0) {
+              results.innerHTML = '<div class="list-group-item">No results</div>';
+              return;
+            }
+            data.forEach((row) => {
+              const el = document.createElement("a");
+              el.href = "#";
+              el.className = "list-group-item list-group-item-action";
+              el.textContent = row.plate + " — " + row.state_code + " | " + row.car_make;
+              el.addEventListener("click", (ev) => {
+                ev.preventDefault();
+                showModalFor(row);
+              });
+              results.appendChild(el);
+            });
+            // Auto-show popup for first match
+            showModalFor(data[0]);
+          });
+      }
+
+      function showModalFor(row) {
+        modalBody.innerHTML = `
+          <strong>Plate:</strong> ${row.plate}<br>
+          <strong>State code:</strong> ${row.state_code}<br>
+          <strong>Owner name:</strong> ${row.owner_name || ""}<br>
+          <strong>Owner phone:</strong> ${row.owner_phone || ""}<br>
+          <strong>Owner state:</strong> ${row.owner_state || ""}<br>
+          <strong>Car make:</strong> ${row.car_make || ""}<br>
+          <strong>Notes:</strong> ${row.notes || ""}
+        `;
+        modal.show();
+      }
+    </script>
+  </body>
+</html>
